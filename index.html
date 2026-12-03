@@ -1,0 +1,134 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClassMate - Tuition Manager</title>
+<style>
+:root{--bg:#f3f4f6;--card:#fff;--txt:#202434;--accent:#635bdb}
+.dark{--bg:#151725;--card:#222638;--txt:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:Arial,sans-serif}
+header{background:#635bdb;color:white;padding:20px}
+header h1{margin:0}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+button{border:0;border-radius:9px;padding:11px 15px;background:var(--accent);color:white;cursor:pointer}
+nav button{background:#ffffff25}
+main{padding:16px;max-width:900px;margin:auto}
+.card{background:var(--card);padding:17px;border-radius:14px;margin:12px 0}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:var(--card);padding:17px;border-radius:12px}
+.stat strong{font-size:25px;display:block;margin-top:8px}
+input{padding:12px;border:1px solid #aaa;border-radius:8px;width:100%;margin:6px 0;background:var(--bg);color:var(--txt)}
+table{width:100%;border-collapse:collapse}
+td,th{text-align:left;padding:10px;border-bottom:1px solid #8885}
+.small{font-size:13px;color:#888}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+<h1>📚 ClassMate</h1>
+<p>Tuition Centre Management</p>
+<nav>
+<button onclick="show('home')">Dashboard</button>
+<button onclick="show('students')">Students</button>
+<button onclick="show('attendance')">Attendance</button>
+<button onclick="show('fees')">Fees</button>
+<button onclick="toggleLang()">தமிழ் / English</button>
+<button onclick="document.body.classList.toggle('dark')">🌙 Theme</button>
+</nav>
+</header>
+<main>
+<section id="home">
+<h2 id="welcome">Welcome to ClassMate</h2>
+<div class="stats">
+<div class="stat">Total Students<strong id="total">0</strong></div>
+<div class="stat">Fees Pending<strong id="pending">0</strong></div>
+</div>
+<div class="card">
+<h3>Quick Actions</h3>
+<button onclick="show('students')">+ Add Student</button>
+<button onclick="show('attendance')">Take Attendance</button>
+</div>
+<div class="card">
+<h3>About ClassMate</h3>
+<p>Manage students, attendance and tuition fees in one place.</p>
+<p class="small">Prototype version 0.1 · Sample data only</p>
+</div>
+</section>
+
+<section id="students" class="hidden">
+<h2>Students</h2>
+<div class="card">
+<input id="studentName" placeholder="Student name">
+<input id="studentClass" placeholder="Class / Grade">
+<button onclick="addStudent()">Add Student</button>
+</div>
+<div class="card">
+<table><thead><tr><th>Name</th><th>Class</th><th>Action</th></tr></thead>
+<tbody id="studentList"></tbody></table>
+</div>
+</section>
+
+<section id="attendance" class="hidden">
+<h2>Attendance</h2>
+<div class="card">
+<p>Today's attendance</p>
+<div id="attendanceList"></div>
+</div>
+</section>
+
+<section id="fees" class="hidden">
+<h2>Fee Management</h2>
+<div class="card">
+<div id="feeList"></div>
+</div>
+</section>
+</main>
+<script>
+let students=JSON.parse(localStorage.getItem('cmStudents')||'[]');
+let tamil=false;
+function save(){localStorage.setItem('cmStudents',JSON.stringify(students));render()}
+function show(id){
+document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));
+document.getElementById(id).classList.remove('hidden');
+render();
+}
+function addStudent(){
+let name=document.getElementById('studentName').value.trim();
+let grade=document.getElementById('studentClass').value.trim();
+if(!name){alert('Enter student name');return}
+students.push({name,grade,paid:false,att:''});
+document.getElementById('studentName').value='';
+document.getElementById('studentClass').value='';
+save();
+}
+function removeStudent(i){
+if(confirm('Remove this student?')){students.splice(i,1);save()}
+}
+function markPaid(i){students[i].paid=!students[i].paid;save()}
+function markAttendance(i,value){students[i].att=value;save()}
+function render(){
+document.getElementById('total').textContent=students.length;
+document.getElementById('pending').textContent=students.filter(s=>!s.paid).length;
+document.getElementById('studentList').innerHTML=students.map((s,i)=>
+`<tr><td>${safe(s.name)}</td><td>${safe(s.grade)}</td><td><button onclick="removeStudent(${i})">Delete</button></td></tr>`).join('');
+document.getElementById('attendanceList').innerHTML=students.map((s,i)=>
+`<p>${safe(s.name)} <select onchange="markAttendance(${i},this.value)">
+<option value="">Choose</option><option ${s.att==='Present'?'selected':''}>Present</option>
+<option ${s.att==='Absent'?'selected':''}>Absent</option></select></p>`).join('')||'No students added yet.';
+document.getElementById('feeList').innerHTML=students.map((s,i)=>
+`<p>${safe(s.name)} — ${s.paid?'Paid':'Pending'}
+<button onclick="markPaid(${i})">${s.paid?'Mark Pending':'Mark Paid'}</button></p>`).join('')||'No students added yet.';
+}
+function safe(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toggleLang(){
+tamil=!tamil;
+document.getElementById('welcome').textContent=tamil?'ClassMate-க்கு வரவேற்கிறோம்':'Welcome to ClassMate';
+}
+render();
+</script>
+</body>
+</html>
